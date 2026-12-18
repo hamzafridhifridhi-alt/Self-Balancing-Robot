@@ -13,8 +13,10 @@ namespace sbr_control
 /// pitch setpoint and add a differential term between the wheels.
 ///
 /// This robot has no wheel encoders, so there is no closed-loop velocity or
-/// position control: motion commands are open-loop and the robot will drift in
-/// position. See docs/control_tuning.md. Keeping this class free of ROS makes
+/// position control on hardware: motion commands are open-loop and the robot
+/// will drift in position. In simulation an optional outer velocity loop
+/// (vel_kv) uses ground-truth odometry to stop the drift.
+/// See docs/control_tuning.md. Keeping this class free of ROS makes
 /// it unit-testable and portable to a microcontroller (e.g. via micro-ROS).
 class BalanceController
 {
@@ -22,6 +24,8 @@ public:
   struct Params
   {
     Pid::Gains pitch_gains{};
+    double vel_kv{0.0};              ///< setpoint lean per (m/s) of velocity error [rad]
+    double vel_max_lean{0.1};        ///< clamp on the velocity-loop lean [rad] (~6 deg)
     double pitch_offset{0.0};        ///< trim added to the setpoint [rad]
     double output_scale{1.0};        ///< maps normalized effort -> output units
     double fall_threshold{0.78};     ///< |pitch| beyond this cuts the motors [rad] (~45 deg)
@@ -50,9 +54,11 @@ public:
   /// \param linear_cmd  forward velocity request [m/s]
   /// \param angular_cmd yaw rate request [rad/s]
   /// \param dt          timestep [s]
+  /// \param velocity    measured forward velocity [m/s] (0 if unavailable)
   Command update(
     double pitch, double pitch_rate,
-    double linear_cmd, double angular_cmd, double dt);
+    double linear_cmd, double angular_cmd, double dt,
+    double velocity = 0.0);
 
   void reset();
 
