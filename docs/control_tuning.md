@@ -29,9 +29,11 @@ here. Background reading:
 1. **Pitch PID (the balance loop).** Error = `setpoint − pitch`. The derivative
    term uses the **gyro rate directly** (derivative-on-measurement) so we don't
    amplify noise by differentiating the angle. Output is normalized to ~[-1, 1].
-2. **Open-loop drive.** `cmd_vel.linear.x` leans the pitch *setpoint*
-   (`lean_per_velocity`) so the robot tips slightly and accelerates. With no
-   encoders there is no velocity feedback — this is intentional.
+2. **Drive and velocity feedback.** `cmd_vel.linear.x` leans the pitch
+   *setpoint* (`lean_per_velocity`) so the robot tips slightly and accelerates.
+   In simulation, `vel_kv` adds a bounded correction based on `/odom` forward
+   velocity to counter drift. It defaults to zero, so hardware behavior is
+   unchanged; the real robot has no encoders for this feedback.
 3. **Steering.** `cmd_vel.angular.z` adds a differential effort between the
    wheels (`steer_gain`).
 
@@ -74,6 +76,8 @@ Work the gains in this order — the classic P → D → I progression:
 | `pitch_offset` | Balance-point trim [rad] | 0.0 |
 | `fall_threshold` | Tip-kill angle [rad] | 0.78 |
 | `lean_per_velocity` | Setpoint lean per m/s of forward request | 0.08 |
+| `vel_kv` | Simulation velocity-error lean gain [rad/(m/s)] | 0.0 (0.05 sim) |
+| `vel_max_lean` | Clamp on velocity-feedback lean [rad] | 0.1 |
 | `steer_gain` | Differential effort per rad/s of yaw request | 0.4 |
 | `invert_pitch` | Flip pitch sign for IMU mounting | false |
 | `cmd_timeout` | Drop stale `/cmd_vel` after this [s] | 0.5 |

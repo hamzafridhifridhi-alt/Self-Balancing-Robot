@@ -15,6 +15,8 @@ balance_controller_node:
     fall_threshold: 0.78      # ~45 deg tip-kill
     recover_threshold: 0.4    # re-arm hysteresis: must come back within ~23 deg
     lean_per_velocity: 0.08
+    vel_kv: 0.05              # velocity loop: rad of lean per m/s error
+    vel_max_lean: 0.1         # clamp on velocity-loop lean [rad]
     steer_gain: 0.4
     cmd_timeout: 0.5
     imu_timeout: 0.2          # stale-IMU watchdog: zero motors past this age

@@ -106,6 +106,31 @@ TEST(BalanceController, LeanPerVelocityShiftsSetpoint)
   EXPECT_NEAR(cmd.pitch_setpoint, 0.08, 1e-9);
 }
 
+TEST(BalanceController, VelocityFeedbackCountersMeasuredDrift)
+{
+  BalanceController::Params p;
+  p.pitch_gains.kp = 6.0;
+  p.pitch_gains.output_limit = 1.0;
+  p.fall_threshold = 0.6;
+  p.vel_kv = 0.05;
+  BalanceController c(p);
+
+  const auto cmd = c.update(0.0, 0.0, 0.0, 0.0, 0.005, 1.0);
+  EXPECT_NEAR(cmd.pitch_setpoint, -0.05, 1e-9);
+}
+
+TEST(BalanceController, VelocityFeedbackLeanIsClamped)
+{
+  BalanceController::Params p;
+  p.fall_threshold = 0.6;
+  p.vel_kv = 0.05;
+  p.vel_max_lean = 0.1;
+  BalanceController c(p);
+
+  const auto cmd = c.update(0.0, 0.0, 0.0, 0.0, 0.005, 10.0);
+  EXPECT_NEAR(cmd.pitch_setpoint, -0.1, 1e-9);
+}
+
 TEST(BalanceController, PitchOffsetIsSetpoint)
 {
   BalanceController::Params p;

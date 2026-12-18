@@ -41,6 +41,8 @@ public:
     params_.fall_threshold = declare_parameter<double>("fall_threshold", 0.78);
     params_.recover_threshold = declare_parameter<double>("recover_threshold", 0.4);
     params_.lean_per_velocity = declare_parameter<double>("lean_per_velocity", 0.08);
+    params_.vel_kv = declare_parameter<double>("vel_kv", 0.0);
+    params_.vel_max_lean = declare_parameter<double>("vel_max_lean", 0.1);
     params_.steer_gain = declare_parameter<double>("steer_gain", 0.4);
     controller_.set_params(params_);
 
@@ -121,6 +123,7 @@ private:
 
   void on_odom(const nav_msgs::msg::Odometry::SharedPtr msg)
   {
+    vel_x_ = msg->twist.twist.linear.x;
     pos_x_ = msg->pose.pose.position.x;
     pos_y_ = msg->pose.pose.position.y;
     pos_z_ = msg->pose.pose.position.z;
@@ -167,7 +170,8 @@ private:
     }
     last_step_time_ = step_now;
 
-    const auto cmd = controller_.update(pitch_, pitch_rate_, linear_cmd_, angular_cmd_, dt);
+    const auto cmd = controller_.update(
+      pitch_, pitch_rate_, linear_cmd_, angular_cmd_, dt, vel_x_);
 
     std_msgs::msg::Float64MultiArray wheel_msg;
     wheel_msg.data = {cmd.left_effort, cmd.right_effort};
@@ -227,6 +231,10 @@ private:
         params_.recover_threshold = p.as_double();
       } else if (name == "lean_per_velocity") {
         params_.lean_per_velocity = p.as_double();
+      } else if (name == "vel_kv") {
+        params_.vel_kv = p.as_double();
+      } else if (name == "vel_max_lean") {
+        params_.vel_max_lean = p.as_double();
       } else if (name == "steer_gain") {
         params_.steer_gain = p.as_double();
       } else if (name == "imu_timeout") {
@@ -252,6 +260,7 @@ private:
 
   double pitch_{0.0};
   double pitch_rate_{0.0};
+  double vel_x_{0.0};
   double linear_cmd_{0.0};
   double angular_cmd_{0.0};
   double pos_x_{0.0};

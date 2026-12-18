@@ -33,7 +33,8 @@ void BalanceController::reset()
 }
 
 BalanceController::Command BalanceController::update(
-  double pitch, double pitch_rate, double linear_cmd, double angular_cmd, double dt)
+  double pitch, double pitch_rate, double linear_cmd, double angular_cmd, double dt,
+  double velocity)
 {
   Command cmd;
   cmd.pitch_setpoint = params_.pitch_offset;
@@ -53,8 +54,12 @@ BalanceController::Command BalanceController::update(
     return cmd;
   }
 
-  // Outer (open-loop) drive: lean the setpoint to accelerate forward / back.
-  const double setpoint = params_.pitch_offset + linear_cmd * params_.lean_per_velocity;
+  // Open-loop drive accelerates on command; velocity feedback counters drift.
+  const double vel_lean = clamp(
+    params_.vel_kv * (linear_cmd - velocity),
+    -params_.vel_max_lean, params_.vel_max_lean);
+  const double setpoint =
+    params_.pitch_offset + linear_cmd * params_.lean_per_velocity + vel_lean;
   cmd.pitch_setpoint = setpoint;
 
   // Inner balance loop. For an inverted pendulum the wheels must drive *toward*
